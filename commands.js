@@ -38,7 +38,7 @@ register("owner", "Show bot info", () => {
 
 // --- MATH & CONVERTERS ---
 register("calc", "Evaluate a math expression (e.g. .calc 12*8+4)", (args) => {
-  const expr = args.join(" ").replace(/[^0-9+\\-*/().%\\s]/g, "");
+  const expr = args.join(" ").replace(/[^0-9+\-*/().%\s]/g, "");
   if (!expr) return "Usage: .calc 12 * 8 + 4";
   try {
     const result = Function(`\"use strict\"; return (${expr})`)();
@@ -78,7 +78,7 @@ register("reverse", "Reverse text", (args) => args.join(" ").split("").reverse()
 register("count", "Count words and characters", (args) => {
   const text = args.join(" ").trim();
   if (!text) return "Usage: .count <text>";
-  return `Words: ${text.split(/\\s+/).length}\nCharacters: ${text.length}`;
+  return `Words: ${text.split(/\s+/).length}\nCharacters: ${text.length}`;
 });
 register("b64encode", "Encode text to Base64", (args) => {
   const text = args.join(" ");
@@ -135,7 +135,7 @@ register("define", "Dictionary definition (e.g. .define hope)", async (args) => 
 // --- ROUTER ---
 export async function handleCommand(text, context) {
   if (!text.startsWith(".")) return null;
-  const parts = text.slice(1).trim().split(/\\s+/);
+  const parts = text.slice(1).trim().split(/\s+/);
   const cmdName = (parts.shift() || "").toLowerCase();
   const cmd = commands.get(cmdName);
   if (!cmd) return `Unknown command \".${cmdName}\". Send .menu to see commands.`;
