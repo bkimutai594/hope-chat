@@ -1,5 +1,6 @@
 import express from "express";
 import "dotenv/config";
+import { handleCommand } from "./commands.js";
 
 const app = express();
 app.use(express.json());
@@ -30,7 +31,8 @@ app.post("/webhook", async (req, res) => {
     const from = msg.from;
     const userText = msg.text.body;
 
-    const reply = await generateHopeChatReply(userText);
+    const commandReply = await handleCommand(userText);
+    const reply = commandReply ?? await generateHopeChatReply(userText);
     await sendWhatsAppText(from, reply);
   } catch (err) {
     console.error("HopeChat error:", err);
