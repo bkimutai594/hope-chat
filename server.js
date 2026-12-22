@@ -1,9 +1,22 @@
 import express from "express";
 import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { handleCommand } from "./commands.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(express.json());
+
+// Serve static files (CSS, JS, images, index.html) from the project folder
+app.use(express.static(__dirname));
+
+// Explicitly serve the HopeChat pairing page at /
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
 
 const BOT_NAME = process.env.BOT_NAME || "HopeChat";
 
