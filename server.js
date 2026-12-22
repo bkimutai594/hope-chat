@@ -1,6 +1,7 @@
 // server.js
 import express from "express";
 import "dotenv/config";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +15,9 @@ app.use(express.json());
 
 const BOT_NAME = process.env.BOT_NAME || "HopeChat";
 const PORT = process.env.PORT || 3000;
+
+// In-memory pairing state (use Redis/DB in production)
+const pairingSessions = new Map();
 
 // Resolve index.html from project root or ./public
 const rootIndexPath = path.join(__dirname, "index.html");
@@ -45,6 +49,66 @@ app.get("/health", (req, res) => {
     bot: BOT_NAME,
     indexFound: fs.existsSync(indexPath),
     uptime: Math.floor(process.uptime()),
+  });
+});
+
+// Live connection status for the pairing page
+app.get("/api/status", (req, res) => {
+  const cloudApiConfigured = Boolean(
+    process.env.WHATSAPP_TOKEN &&
+      process.env.WHATSAPP_PHONE_NUMBER_ID &&
+      process.env.VERIFY_TOKEN
+  );
+  const aiConfigured = Boolean(process.env.BOT_API_URL && process.env.BOT_API_KEY);
+
+  res.json({
+    bot: BOT_NAME,
+    mode: "cloud_api",
+    pairingCodeSupportedByOfficialApi: false,
+    cloudApiConfigured,
+    aiConfigured,
+    uptime: Math.floor(process.uptime()),
+  });
+});
+
+// This temporary UI code does not link a number to the official Cloud API.
+app.post("/api/pair/request", (req, res) => {
+  const phone = String(req.body?.phone || "").replace(/\D/g, "");
+  if (phone.length < 7) {
+    return res.status(400).json({ error: "Enter a valid phone number with country code." });
+  }
+
+  const code = crypto.randomBytes(4).toString("hex").toUpperCase();
+  const expiresAt = Date.now() + 5 * 60 * 1000;
+  pairingSessions.set(phone, { code, expiresAt, verified: false });
+
+  return res.json({
+    phone,
+    code,
+    expiresAt,
+    note: "Official WhatsApp Cloud API uses Meta webhook credentials; pairing codes only apply if you attach a WhatsApp Web client.",
+  });
+});
+
+// Verify the temporary code entered from the UI; this is not WhatsApp verification.
+app.post("/api/pair/verify", (req, res) => {
+  const phone = String(req.body?.phone || "").replace(/\D/g, "");
+  const code = String(req.body?.code || "").trim().toUpperCase();
+  const session = pairingSessions.get(phone);
+
+  if (!session || Date.now() > session.expiresAt) {
+    pairingSessions.delete(phone);
+    return res.status(400).json({ error: "Pairing code expired or not found." });
+  }
+  if (session.code !== code) {
+    return res.status(400).json({ error: "Invalid pairing code." });
+  }
+
+  session.verified = true;
+  return res.json({
+    paired: true,
+    phone,
+    transport: "cloud_api_status_only",
   });
 });
 
