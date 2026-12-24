@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import express, { type Request, type Response } from "express";
-import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ServerOptions } from "./types.js";
 
 interface RawBodyRequest extends Request {
@@ -102,7 +102,7 @@ export function createServer({
     res.status(200).json({ received: true, reply });
   });
 
-  app.use(express.static(path.resolve("public")));
+  app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: "Not Found" });
   });

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101827" />
+    <title>HopeChat</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #101827;
+        color: #e7edf5;
+      }
+      body {
+        box-sizing: border-box;
+        display: grid;
+        min-height: 100vh;
+        margin: 0;
+        padding: 2rem;
+        place-items: center;
+      }
+      main {
+        width: min(100%, 38rem);
+        padding: 2.5rem;
+        border: 1px solid #29364a;
+        border-radius: 1rem;
+        background: #172235;
+        box-shadow: 0 1.5rem 5rem #080d1680;
+      }
+      h1 { margin-top: 0; font-size: clamp(2rem, 8vw, 3.5rem); }
+      p { color: #b6c3d6; line-height: 1.6; }
+      #status { color: #9ee6bf; font-weight: 600; }
+      #status[data-error="true"] { color: #ffb4ab; }
+      code { color: #d7c6ff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>HopeChat</h1>
+      <p>Your HopeChat service is running.</p>
+      <p id="status" role="status" aria-live="polite">Checking service status…</p>
+      <p>API status is available at <code>/api/status</code>.</p>
+    </main>
+    <script>
+      const status = document.querySelector("#status");
+      fetch("/api/status")
+        .then((response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.json();
+        })
+        .then((data) => {
+          status.textContent = data.ok ? "Service is online." : "Service reported an issue.";
+          if (!data.ok) status.dataset.error = "true";
+        })
+        .catch(() => {
+          status.textContent = "Could not reach the status endpoint.";
+          status.dataset.error = "true";
+        });
+    </script>
+  </body>
+</html>
